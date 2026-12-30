@@ -9,8 +9,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: android-port
+
+      - name: Install System Dependencies
+        run: sudo apt-get update && sudo apt-get install -y jq curl unzip
 
       - name: Install Java 25
         uses: actions/setup-java@v4
@@ -32,10 +33,12 @@ jobs:
       - name: Install NDK r27 & Build Tools
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
 
-      - name: Download Minecraft Server JAR (26.3)
+      - name: Download Minecraft Server JAR
         run: |
-          # Mengunduh server.jar resmi dari Mojang
           MANIFEST_URL=$(curl -s https://mojang.com | jq -r '.versions[] | select(.id=="26.3") | .url')
+          if [ -z "$MANIFEST_URL" ] || [ "$MANIFEST_URL" = "null" ]; then
+            MANIFEST_URL=$(curl -s https://mojang.com | jq -r '.versions[0].url')
+          fi
           SERVER_URL=$(curl -s "$MANIFEST_URL" | jq -r '.downloads.server.url')
           curl -L "$SERVER_URL" -o server.jar
 
